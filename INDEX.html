@@ -2932,51 +2932,78 @@ async function generate(tab) {
 // alias بسبب استخدامه في الكود القديم
 const atlasPool = atlasPoll;
 
-// ── CLOUDFLARE PROXY ──
-const CF_PROXY = 'https://polished-dust-c383.mazensoleman194.workers.dev';
-const proxyUrl = (url) => url ? `${CF_PROXY}?url=${encodeURIComponent(url)}` : url;
+// ── CLOUDINARY ──
+const CLD_NAME   = 'dnh6j0j0a';
+const CLD_PRESET = 'costa studio';
+const CF_PROXY   = 'https://polished-dust-c383.mazensoleman194.workers.dev';
+
+async function uploadToCloudinary(atlasUrl, resourceType='image') {
+  try {
+    const proxyUrl = `${CF_PROXY}?url=${encodeURIComponent(atlasUrl)}`;
+    const blobRes  = await fetch(proxyUrl);
+    const blob     = await blobRes.blob();
+    const fd = new FormData();
+    fd.append('file', blob, 'costa-' + Date.now() + (resourceType==='video'?'.mp4':'.png'));
+    fd.append('upload_preset', CLD_PRESET);
+    fd.append('folder', 'costa-studio');
+    const res  = await fetch(`https://api.cloudinary.com/v1_1/${CLD_NAME}/${resourceType}/upload`, { method:'POST', body:fd });
+    const data = await res.json();
+    return data.secure_url || null;
+  } catch(e) {
+    console.warn('Cloudinary upload failed:', e);
+    return null;
+  }
+}
 
 function showOutput(tab, url, realCost) {
-  const pUrl = proxyUrl(url);
+  const isVideo = tab === 'v';
 
-  if (tab==='v') {
-    const vid = document.getElementById('vVid');
-    if (vid) { vid.src=pUrl; vid.style.display='block'; vid.classList.add('show'); vid.load(); }
+  if (isVideo) {
     document.getElementById('vPH').style.display='none';
     document.getElementById('vDlBtn').disabled=false;
-    const cor=document.getElementById('vCorner');
-    cor.textContent=S.vModel.mk.toUpperCase(); cor.className='out-corner red';
+    document.getElementById('vCorner').textContent=S.vModel.mk.toUpperCase();
+    document.getElementById('vCorner').className='out-corner red';
     document.getElementById('vMModel').textContent=S.vModel.mk.toUpperCase();
     document.getElementById('vMDur').textContent=document.getElementById('vDur').value+'s';
     document.getElementById('vMCost').textContent='$'+(realCost||0).toFixed(3);
+    toast('⏫ Uploading...', 'ok');
+    uploadToCloudinary(url, 'video').then(cldUrl => {
+      const final = cldUrl || url;
+      S.vUrl = final;
+      const vid = document.getElementById('vVid');
+      if (vid) { vid.src=final; vid.style.display='block'; vid.classList.add('show'); vid.load(); }
+      toast(cldUrl ? '✓ Video ready' : '✓ Done', 'ok');
+    });
   } else {
-    const img=document.getElementById('iImg');
-    if (img) { img.src=pUrl; img.style.display='block'; img.classList.add('show'); }
     document.getElementById('iPH').style.display='none';
     document.getElementById('iDlBtn').disabled=false;
-    const cor=document.getElementById('iCorner');
-    cor.textContent=S.iModel.mk.toUpperCase(); cor.className='out-corner red';
+    document.getElementById('iCorner').textContent=S.iModel.mk.toUpperCase();
+    document.getElementById('iCorner').className='out-corner red';
     document.getElementById('iMModel').textContent=S.iModel.mk.toUpperCase();
     document.getElementById('iMSize').textContent=document.getElementById('iSize').value.replace(/_/g,' ').toUpperCase();
     document.getElementById('iMCost').textContent='$'+(realCost||0).toFixed(3);
+    toast('⏫ Uploading...', 'ok');
+    uploadToCloudinary(url, 'image').then(cldUrl => {
+      const final = cldUrl || url;
+      S.iUrl = final;
+      const img = document.getElementById('iImg');
+      if (img) { img.src=final; img.style.display='block'; img.classList.add('show'); }
+      toast(cldUrl ? '✓ Image ready' : '✓ Done', 'ok');
+    });
   }
 }
 
 function dlVideo() {
   if (!S.vUrl) return;
   const a=document.createElement('a');
-  a.href=proxyUrl(S.vUrl);
-  a.download='costa-video-'+Date.now()+'.mp4';
-  a.click();
+  a.href=S.vUrl; a.download='costa-video-'+Date.now()+'.mp4'; a.click();
   toast('Downloading...','ok');
 }
 
 function dlImage() {
   if (!S.iUrl) return;
   const a=document.createElement('a');
-  a.href=proxyUrl(S.iUrl);
-  a.download='costa-image-'+Date.now()+'.png';
-  a.click();
+  a.href=S.iUrl; a.download='costa-image-'+Date.now()+'.png'; a.click();
   toast('Downloading...','ok');
 }
 function showProg(tab, pct, st) {

@@ -704,57 +704,7 @@ console.log('✓ Costa Studio Ready — All features loaded');
     console.log('✓ Atlas Poll patched with better response parsing');
   }, 100);
 
-  // ── Fix showOutput عشان يعرض الـ output صح ──
-  const waitForShow = setInterval(() => {
-    if (!window.showOutput) return;
-    clearInterval(waitForShow);
-
-    const originalShow = window.showOutput;
-
-    window.showOutput = function(tab, url, cost) {
-      console.log('showOutput called:', tab, url?.slice(0, 50));
-      
-      if (!url) {
-        console.error('showOutput: no URL!');
-        toast('Generation complete but no URL received', 'er');
-        return;
-      }
-
-      // استخدم الـ Cloudflare proxy
-      const pUrl = window.proxyUrl ? window.proxyUrl(url) : url;
-
-      if (tab === 'v') {
-        const vid = document.getElementById('vVid');
-        if (vid) {
-          vid.style.display = 'block';
-          vid.src = pUrl;
-          vid.classList.add('show');
-          vid.load();
-        }
-        const ph = document.getElementById('vPH');
-        if (ph) ph.style.display = 'none';
-        const dlBtn = document.getElementById('vDlBtn');
-        if (dlBtn) dlBtn.disabled = false;
-
-      } else {
-        const img = document.getElementById('iImg');
-        if (img) {
-          img.style.display = 'block';
-          img.src = pUrl;
-          img.classList.add('show');
-        }
-        const ph = document.getElementById('iPH');
-        if (ph) ph.style.display = 'none';
-        const dlBtn = document.getElementById('iDlBtn');
-        if (dlBtn) dlBtn.disabled = false;
-      }
-
-      // اعمل الـ original بردو
-      try { originalShow(tab, url, cost); } catch(e) {}
-    };
-
-    console.log('✓ showOutput patched');
-  }, 100);
+  // showOutput handled by Cloudinary in main HTML — no override needed here
 
   // ── Fix extractUrl — استخرج URL من أي response structure ──
   window.extractUrlFromResult = function(result, type) {
